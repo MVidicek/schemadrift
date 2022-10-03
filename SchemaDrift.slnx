@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SchemaDrift.Cli/SchemaDrift.Cli.csproj" />
+    <Project Path="src/SchemaDrift.Core/SchemaDrift.Core.csproj" />
+    <Project Path="src/SchemaDrift.Tests/SchemaDrift.Tests.csproj" />
+    <Project Path="src/SchemaDrift.Web/SchemaDrift.Web.csproj" />
+  </Folder>
+</Solution>
