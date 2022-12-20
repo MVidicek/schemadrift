@@ -1,0 +1,29 @@
+@page "/"
+
+<PageTitle>SchemaDrift</PageTitle>
+
+<div class="home-page">
+    <div class="hero">
+        <h1>SchemaDrift</h1>
+        <p class="tagline">Detect database schema differences across environments before they break production.</p>
+    </div>
+
+    <div class="feature-cards">
+        <div class="feature-card">
+            <h3>Compare Schemas</h3>
+            <p>Connect to two databases and instantly see every difference — tables, columns, indexes, constraints, views, and stored procedures.</p>
+        </div>
+        <div class="feature-card">
+            <h3>Generate Migrations</h3>
+            <p>Automatically produce ALTER, CREATE, and DROP statements to bring your target database in sync with the source.</p>
+        </div>
+        <div class="feature-card">
+            <h3>CI/CD Ready</h3>
+            <p>Use the CLI tool in your pipelines. Exit code 1 on drift means your build fails before bad deployments happen.</p>
+        </div>
+    </div>
+
+    <div class="cta">
+        <a href="/compare" class="btn-primary">New Comparison</a>
+    </div>
+</div>

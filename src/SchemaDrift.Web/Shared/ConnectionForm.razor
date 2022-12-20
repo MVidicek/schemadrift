@@ -1,0 +1,62 @@
+@using static SchemaDrift.Web.Pages.Compare
+
+<div class="connection-form">
+    <h3>Connection Details</h3>
+
+    <div class="form-grid">
+        <div class="form-group">
+            <label for="provider">Provider</label>
+            <select id="provider" @bind="_provider" class="form-input">
+                <option value="postgres">PostgreSQL</option>
+                <option value="sqlserver">SQL Server</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="form-grid two-col">
+        <div class="form-group">
+            <label for="source">Source Connection String</label>
+            <input id="source" type="text" @bind="_sourceConnection" class="form-input"
+                   placeholder="Host=localhost;Database=mydb_dev;Username=user;Password=pass" />
+            <span class="form-hint">The reference schema (what you expect)</span>
+        </div>
+
+        <div class="form-group">
+            <label for="target">Target Connection String</label>
+            <input id="target" type="text" @bind="_targetConnection" class="form-input"
+                   placeholder="Host=prod-server;Database=mydb;Username=user;Password=pass" />
+            <span class="form-hint">The schema to check for drift</span>
+        </div>
+    </div>
+
+    <div class="form-actions">
+        <button class="btn-primary" @onclick="RunCompare" disabled="@(!IsValid)">
+            Compare Schemas
+        </button>
+    </div>
+</div>
+
+@code {
+    [Parameter]
+    public EventCallback<CompareRequest> OnCompare { get; set; }
+
+    private string _provider = "postgres";
+    private string _sourceConnection = "";
+    private string _targetConnection = "";
+
+    private bool IsValid =>
+        !string.IsNullOrWhiteSpace(_sourceConnection) &&
+        !string.IsNullOrWhiteSpace(_targetConnection);
+
+    private async Task RunCompare()
+    {
+        if (!IsValid) return;
+
+        await OnCompare.InvokeAsync(new CompareRequest
+        {
+            SourceConnectionString = _sourceConnection,
+            TargetConnectionString = _targetConnection,
+            Provider = _provider
+        });
+    }
+}
