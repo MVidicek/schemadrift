@@ -1,0 +1,121 @@
+@if (Schema != null)
+{
+    <div class="schema-tree">
+        <div class="tree-header">
+            <strong>@Label</strong>
+            <span class="tree-meta">@Schema.Tables.Count tables, @Schema.Views.Count views</span>
+        </div>
+
+        @foreach (var table in Schema.Tables.OrderBy(t => t.FullName))
+        {
+            <div class="tree-node">
+                <div class="tree-toggle @(IsExpanded(table.FullName) ? "expanded" : "")"
+                     @onclick="() => Toggle(table.FullName)">
+                    <span class="toggle-icon">@(IsExpanded(table.FullName) ? "v" : ">")</span>
+                    <span class="node-icon table-icon">T</span>
+                    <span class="node-name">@table.FullName</span>
+                    <span class="node-badge">@table.Columns.Count cols</span>
+                </div>
+
+                @if (IsExpanded(table.FullName))
+                {
+                    <div class="tree-children">
+                        @foreach (var col in table.Columns.OrderBy(c => c.OrdinalPosition))
+                        {
+                            var changeClass = GetColumnChangeClass(table.FullName, col.Name);
+                            <div class="tree-leaf @changeClass">
+                                <span class="node-icon col-icon">C</span>
+                                <span class="node-name">@col.Name</span>
+                                <span class="node-type">@col.FullDataType</span>
+                                <span class="node-null">@(col.IsNullable ? "NULL" : "NOT NULL")</span>
+                            </div>
+                        }
+
+                        @foreach (var idx in table.Indexes)
+                        {
+                            <div class="tree-leaf">
+                                <span class="node-icon idx-icon">I</span>
+                                <span class="node-name">@idx.Name</span>
+                                <span class="node-type">(@string.Join(", ", idx.Columns))</span>
+                                @if (idx.IsUnique)
+                                {
+                                    <span class="node-badge unique-badge">UNIQUE</span>
+                                }
+                            </div>
+                        }
+
+                        @foreach (var con in table.Constraints)
+                        {
+                            <div class="tree-leaf">
+                                <span class="node-icon con-icon">K</span>
+                                <span class="node-name">@con.Name</span>
+                                <span class="node-type">@con.Type</span>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+
+        @if (Schema.Views.Count > 0)
+        {
+            <div class="tree-section">Views</div>
+            @foreach (var view in Schema.Views.OrderBy(v => v.FullName))
+            {
+                <div class="tree-leaf">
+                    <span class="node-icon view-icon">V</span>
+                    <span class="node-name">@view.FullName</span>
+                </div>
+            }
+        }
+
+        @if (Schema.StoredProcedures.Count > 0)
+        {
+            <div class="tree-section">Stored Procedures</div>
+            @foreach (var proc in Schema.StoredProcedures.OrderBy(p => p.FullName))
+            {
+                <div class="tree-leaf">
+                    <span class="node-icon proc-icon">P</span>
+                    <span class="node-name">@proc.FullName</span>
+                </div>
+            }
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public DatabaseSchema? Schema { get; set; }
+    [Parameter] public string Label { get; set; } = "Schema";
+    [Parameter] public DiffResult? DiffResult { get; set; }
+    [Parameter] public bool IsSource { get; set; }
+
+    private HashSet<string> _expandedNodes = new();
+
+    private bool IsExpanded(string key) => _expandedNodes.Contains(key);
+
+    private void Toggle(string key)
+    {
+        if (!_expandedNodes.Remove(key))
+            _expandedNodes.Add(key);
+    }
+
+    private string GetColumnChangeClass(string tableName, string columnName)
+    {
+        if (DiffResult == null) return "";
+
+        var fullName = $"{tableName}.{columnName}";
+        var change = DiffResult.Changes.FirstOrDefault(c =>
+            c.ObjectType == ObjectType.Column &&
+            string.Equals(c.ObjectName, fullName, StringComparison.OrdinalIgnoreCase));
+
+        if (change == null) return "";
+
+        return change.ChangeType switch
+        {
+            ChangeType.Added => IsSource ? "" : "change-added",
+            ChangeType.Removed => IsSource ? "change-removed" : "",
+            ChangeType.Modified => "change-modified",
+            _ => ""
+        };
+    }
+}
