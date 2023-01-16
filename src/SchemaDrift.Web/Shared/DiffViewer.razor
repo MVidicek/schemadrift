@@ -1,0 +1,81 @@
+@if (Result != null)
+{
+    var summary = Result.GetSummary();
+
+    <div class="diff-viewer">
+        <div class="diff-summary">
+            <div class="summary-card total">
+                <div class="card-count">@summary.TotalChanges</div>
+                <div class="card-label">Total Changes</div>
+            </div>
+            <div class="summary-card added">
+                <div class="card-count">@summary.Added</div>
+                <div class="card-label">Added</div>
+            </div>
+            <div class="summary-card removed">
+                <div class="card-count">@summary.Removed</div>
+                <div class="card-label">Removed</div>
+            </div>
+            <div class="summary-card modified">
+                <div class="card-count">@summary.Modified</div>
+                <div class="card-label">Modified</div>
+            </div>
+        </div>
+
+        @if (!Result.HasDrift)
+        {
+            <div class="no-drift-message">
+                No schema drift detected. Both databases are in sync.
+            </div>
+        }
+        else
+        {
+            <div class="diff-panels">
+                <div class="diff-panel">
+                    <SchemaTree Schema="SourceSchema" Label="Source" DiffResult="Result" IsSource="true" />
+                </div>
+                <div class="diff-panel">
+                    <SchemaTree Schema="TargetSchema" Label="Target" DiffResult="Result" IsSource="false" />
+                </div>
+            </div>
+
+            <div class="changes-table">
+                <h3>All Changes</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Change</th>
+                            <th>Type</th>
+                            <th>Object</th>
+                            <th>Details</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var change in Result.Changes)
+                        {
+                            <tr class="change-row change-@change.ChangeType.ToString().ToLowerInvariant()">
+                                <td>
+                                    <span class="change-badge @change.ChangeType.ToString().ToLowerInvariant()">
+                                        @change.ChangeType
+                                    </span>
+                                </td>
+                                <td>@change.ObjectType</td>
+                                <td><code>@change.ObjectName</code></td>
+                                <td>@change.Details</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <MigrationPreview Result="Result" Provider="Provider" />
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public DiffResult? Result { get; set; }
+    [Parameter] public DatabaseSchema? SourceSchema { get; set; }
+    [Parameter] public DatabaseSchema? TargetSchema { get; set; }
+    [Parameter] public string? Provider { get; set; }
+}
