@@ -1,0 +1,80 @@
+@page "/compare"
+
+<PageTitle>Compare — SchemaDrift</PageTitle>
+
+<h2>Schema Comparison</h2>
+
+<div class="compare-page">
+    <ConnectionForm OnCompare="HandleCompare" />
+
+    @if (_isLoading)
+    {
+        <div class="loading">
+            <div class="spinner"></div>
+            <p>@_statusMessage</p>
+        </div>
+    }
+
+    @if (_error != null)
+    {
+        <div class="error-banner">
+            <strong>Error:</strong> @_error
+        </div>
+    }
+
+    @if (_diffResult != null)
+    {
+        <DiffViewer Result="_diffResult" SourceSchema="_sourceSchema" TargetSchema="_targetSchema" Provider="_provider" />
+    }
+</div>
+
+@code {
+    private DiffResult? _diffResult;
+    private DatabaseSchema? _sourceSchema;
+    private DatabaseSchema? _targetSchema;
+    private string? _provider;
+    private bool _isLoading;
+    private string _statusMessage = "";
+    private string? _error;
+
+    private async Task HandleCompare(CompareRequest request)
+    {
+        _diffResult = null;
+        _error = null;
+        _isLoading = true;
+        _provider = request.Provider;
+
+        try
+        {
+            var introspector = IntrospectorFactory.Create(request.Provider);
+
+            _statusMessage = "Reading source schema...";
+            StateHasChanged();
+            _sourceSchema = await introspector.IntrospectAsync(request.SourceConnectionString);
+
+            _statusMessage = "Reading target schema...";
+            StateHasChanged();
+            _targetSchema = await introspector.IntrospectAsync(request.TargetConnectionString);
+
+            _statusMessage = "Comparing schemas...";
+            StateHasChanged();
+            var differ = new SchemaDiffer();
+            _diffResult = differ.Compare(_sourceSchema, _targetSchema);
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+        finally
+        {
+            _isLoading = false;
+        }
+    }
+
+    public class CompareRequest
+    {
+        public string SourceConnectionString { get; set; } = "";
+        public string TargetConnectionString { get; set; } = "";
+        public string Provider { get; set; } = "postgres";
+    }
+}
