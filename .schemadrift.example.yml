@@ -1,0 +1,30 @@
+# SchemaDrift configuration
+# Copy to .schemadrift.yml and adjust for your project
+
+ignore:
+  rules:
+    # Ignore EF Core migration history table
+    - pattern: "*__EFMigrationsHistory*"
+      type: Table
+
+    # Ignore temporary tables
+    - pattern: "*_temp"
+      type: Table
+
+    # Ignore all objects in a specific schema
+    - pattern: "*"
+      schema: staging
+
+# Connection aliases (use with CLI: --source dev --target staging)
+connections:
+  dev:
+    provider: postgres
+    connection_string: "Host=localhost;Port=5432;Database=myapp_dev;Username=dev;Password=dev"
+
+  staging:
+    provider: postgres
+    connection_string: "Host=staging.example.com;Port=5432;Database=myapp;Username=readonly;Password=secret"
+
+  production:
+    provider: sqlserver
+    connection_string: "Server=prod-sql.example.com;Database=MyApp;User Id=readonly;Password=secret;TrustServerCertificate=True"
