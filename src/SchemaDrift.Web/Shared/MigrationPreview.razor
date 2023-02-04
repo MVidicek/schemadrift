@@ -1,0 +1,49 @@
+@if (Result != null && Result.HasDrift)
+{
+    <div class="migration-preview">
+        <div class="migration-header">
+            <h3>Migration Preview</h3>
+            <button class="btn-secondary" @onclick="TogglePreview">
+                @(_showPreview ? "Hide SQL" : "Show Migration SQL")
+            </button>
+        </div>
+
+        @if (_showPreview)
+        {
+            <div class="sql-preview">
+                <pre><code>@_migrationSql</code></pre>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public DiffResult? Result { get; set; }
+    [Parameter] public string? Provider { get; set; }
+
+    private bool _showPreview;
+    private string _migrationSql = "";
+
+    private void TogglePreview()
+    {
+        _showPreview = !_showPreview;
+        if (_showPreview && string.IsNullOrEmpty(_migrationSql))
+        {
+            GenerateSql();
+        }
+    }
+
+    private void GenerateSql()
+    {
+        if (Result == null) return;
+
+        IMigrationWriter writer = (Provider?.ToLowerInvariant()) switch
+        {
+            "sqlserver" or "mssql" => new SqlServerMigrationWriter(),
+            _ => new PostgresMigrationWriter()
+        };
+
+        var generator = new MigrationGenerator(writer);
+        _migrationSql = generator.Generate(Result);
+    }
+}
