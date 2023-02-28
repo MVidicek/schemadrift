@@ -1,0 +1,39 @@
+version: "3.8"
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: schemadrift
+      POSTGRES_PASSWORD: schemadrift
+      POSTGRES_DB: schemadrift_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  postgres-target:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: schemadrift
+      POSTGRES_PASSWORD: schemadrift
+      POSTGRES_DB: schemadrift_staging
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata_target:/var/lib/postgresql/data
+
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "SchemaDrift1!"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqldata:/var/opt/mssql
+
+volumes:
+  pgdata:
+  pgdata_target:
+  sqldata:
