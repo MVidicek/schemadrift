@@ -120,6 +120,12 @@ reportCommand.SetHandler(async (string source, string target, string provider, s
             var config = SchemaDriftConfig.LoadFromFile(configPath);
             ignoreRules = new IgnoreRuleEngine(config);
         }
+        else
+        {
+            var config = SchemaDriftConfig.FindAndLoad();
+            if (config.Ignore?.Rules?.Count > 0)
+                ignoreRules = new IgnoreRuleEngine(config);
+        }
 
         var differ = new SchemaDiffer(ignoreRules);
         var diff = differ.Compare(sourceSchema, targetSchema);
@@ -155,8 +161,9 @@ migrateCommand.AddOption(sourceOption);
 migrateCommand.AddOption(targetOption);
 migrateCommand.AddOption(providerOption);
 migrateCommand.AddOption(outputOption);
+migrateCommand.AddOption(configOption);
 
-migrateCommand.SetHandler(async (string source, string target, string provider, string? output) =>
+migrateCommand.SetHandler(async (string source, string target, string provider, string? output, string? configPath) =>
 {
     try
     {
@@ -164,7 +171,20 @@ migrateCommand.SetHandler(async (string source, string target, string provider, 
         var sourceSchema = await introspector.IntrospectAsync(source);
         var targetSchema = await introspector.IntrospectAsync(target);
 
-        var differ = new SchemaDiffer();
+        IgnoreRuleEngine? ignoreRules = null;
+        if (!string.IsNullOrEmpty(configPath))
+        {
+            var config = SchemaDriftConfig.LoadFromFile(configPath);
+            ignoreRules = new IgnoreRuleEngine(config);
+        }
+        else
+        {
+            var config = SchemaDriftConfig.FindAndLoad();
+            if (config.Ignore?.Rules?.Count > 0)
+                ignoreRules = new IgnoreRuleEngine(config);
+        }
+
+        var differ = new SchemaDiffer(ignoreRules);
         var diff = differ.Compare(sourceSchema, targetSchema);
 
         IMigrationWriter writer = provider.ToLowerInvariant() switch
@@ -192,7 +212,7 @@ migrateCommand.SetHandler(async (string source, string target, string provider, 
         Console.Error.WriteLine($"Error: {ex.Message}");
         Environment.ExitCode = 2;
     }
-}, sourceOption, targetOption, providerOption, outputOption);
+}, sourceOption, targetOption, providerOption, outputOption, configOption);
 
 rootCommand.AddCommand(compareCommand);
 rootCommand.AddCommand(reportCommand);
