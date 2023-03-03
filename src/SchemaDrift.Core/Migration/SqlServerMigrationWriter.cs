@@ -93,9 +93,12 @@ public class SqlServerMigrationWriter : IMigrationWriter
         var tableName = string.Join(".", parts.Take(parts.Length - 1));
         var dataType = MapDataType(change.TargetValue ?? "nvarchar(max)");
 
-        var nullability = change.Details.Contains("nullable: False → True") ? "NULL" : "NOT NULL";
+        // Only specify nullability if it actually changed, otherwise omit to preserve existing setting
+        var nullClause = "";
+        if (change.Details.Contains("nullable:"))
+            nullClause = change.Details.Contains("→ True") ? " NULL" : " NOT NULL";
 
-        return $"-- Modify column: {change.Details}\nALTER TABLE {BracketName(tableName)} ALTER COLUMN {BracketSimple(columnName)} {dataType} {nullability};";
+        return $"-- Modify column: {change.Details}\nALTER TABLE {BracketName(tableName)} ALTER COLUMN {BracketSimple(columnName)} {dataType}{nullClause};";
     }
 
     private static string MapDataType(string pgType) => pgType.ToLowerInvariant() switch
