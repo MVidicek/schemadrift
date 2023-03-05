@@ -208,7 +208,7 @@ See `.schemadrift.example.yml` for a full example.
 ## Project Structure
 
 ```
-SchemaDrift.sln
+SchemaDrift.slnx
 ├── src/
 │   ├── SchemaDrift.Core/        # Schema models, introspection, diffing, migration
 │   ├── SchemaDrift.Cli/         # Command-line interface
